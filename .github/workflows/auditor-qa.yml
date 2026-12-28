@@ -1,0 +1,46 @@
+name: AuditorQA
+
+on:
+  pull_request:
+    branches:
+      - qa
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  auditor-qa:
+    name: Stage AuditorQA
+    runs-on: ubuntu-latest
+    env:
+      SPECTRA_MODE: warn-only
+      USE_MOCK_DATA: "false"
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GITHUB_REPO: ${{ github.repository }}
+      LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+      LLM_PROVIDER: ${{ secrets.LLM_PROVIDER }}
+      LLM_MODEL: ${{ secrets.LLM_MODEL }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Restore memoria de re-auditoría
+        uses: actions/cache@v4
+        with:
+          path: .spectra/memoria
+          key: spectra-memoria-pr-${{ github.event.pull_request.number }}-${{ github.run_id }}
+          restore-keys: |
+            spectra-memoria-pr-${{ github.event.pull_request.number }}-
+
+      - name: Run Spectra (post-dev, publica en el PR)
+        run: npx tsx src/index.ts --mode post-dev --pr ${{ github.event.pull_request.number }} --publish

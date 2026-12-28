@@ -1,0 +1,12 @@
+{
+  // Compilación para el artefacto de CI/CD: emite JS a dist/ sin tests ni tipos sueltos.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "./src",
+    "outDir": "./dist",
+    "declaration": false,
+    "declarationMap": false,
+    "sourceMap": true
+  },
+  "include": ["src/**/*.ts"]
+}

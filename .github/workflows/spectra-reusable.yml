@@ -1,0 +1,108 @@
+name: Spectra (reutilizable)
+
+# Llamable desde otros repos (backend, frontend...) con `uses:`.
+# Analiza un PR del repo que llama, publica el reporte en el PR y lo sube como artefacto.
+
+on:
+  workflow_call:
+    inputs:
+      pr:
+        description: Número del PR a analizar en el repo que llama
+        type: number
+        required: true
+      figma:
+        description: URL opcional de Figma para revisar diseño
+        type: string
+        required: false
+        default: ""
+      modo_gate:
+        description: warn-only (no bloquea) o strict (FAIL bloquea)
+        type: string
+        required: false
+        default: warn-only
+      spectra_ref:
+        description: Rama o tag de este repo de Spectra a ejecutar
+        type: string
+        required: false
+        default: main
+    secrets:
+      LLM_API_KEY:
+        required: true
+      LLM_PROVIDER:
+        required: true
+      LLM_MODEL:
+        required: true
+      SPECTRA_READ_TOKEN:
+        required: false
+        description: Token de lectura para clonar Spectra si este repo es privado
+      FIGMA_TOKEN:
+        required: false
+        description: Token de Figma (solo si se pasa input figma)
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  spectra:
+    name: Spectra QA
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SPECTRA_MODE: ${{ inputs.modo_gate }}
+      USE_MOCK_DATA: "false"
+      GITHUB_TOKEN: ${{ github.token }}
+      # En un workflow reutilizable, github.repository es el repo que llama.
+      GITHUB_REPO: ${{ github.repository }}
+      LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+      LLM_PROVIDER: ${{ secrets.LLM_PROVIDER }}
+      LLM_MODEL: ${{ secrets.LLM_MODEL }}
+      FIGMA_TOKEN: ${{ secrets.FIGMA_TOKEN }}
+    steps:
+      - name: Clonar Spectra
+        uses: actions/checkout@v4
+        with:
+          repository: stalinriofrio/ecosistema-ia-spectraqa
+          ref: ${{ inputs.spectra_ref }}
+          token: ${{ secrets.SPECTRA_READ_TOKEN || github.token }}
+          path: spectra
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: spectra/package-lock.json
+
+      - name: Instalar dependencias
+        working-directory: spectra
+        run: npm ci
+
+      - name: Restaurar memoria de re-auditoría
+        uses: actions/cache@v4
+        with:
+          path: spectra/.spectra/memoria
+          key: spectra-memoria-${{ github.repository }}-pr-${{ inputs.pr }}-${{ github.run_id }}
+          restore-keys: |
+            spectra-memoria-${{ github.repository }}-pr-${{ inputs.pr }}-
+
+      - name: Ejecutar Spectra (post-dev)
+        working-directory: spectra
+        env:
+          PR_NUMBER: ${{ inputs.pr }}
+          FIGMA_URL: ${{ inputs.figma }}
+        run: |
+          ARGS=(--mode post-dev --pr "$PR_NUMBER" --publish)
+          if [ -n "$FIGMA_URL" ]; then ARGS+=(--figma "$FIGMA_URL"); fi
+          npx tsx src/index.ts "${ARGS[@]}"
+
+      - name: Subir reportes para QA
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: spectra-pr-${{ inputs.pr }}
+          path: |
+            spectra/reporte-PR-*.md
+            spectra/flujo-PR-*.html
+          if-no-files-found: warn
+          retention-days: 30

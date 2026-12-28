@@ -199,6 +199,7 @@ docs/                   (en el repo objetivo, no aquí)
 .github/workflows/
   auditor-qa.yml        Spectra en cada PR hacia qa; publica el reporte en el PR
   ci-cd.yml             build, pruebas y release (push a main)
+  spectra-reusable.yml  Spectra como workflow reutilizable (workflow_call) para otros repos
 ```
 
 ### CI/CD
@@ -208,6 +209,39 @@ docs/                   (en el repo objetivo, no aquí)
 - **CI/CD** (`ci-cd.yml`): en push a `main` compila, prueba, empaqueta el artefacto y crea tag y release
   con notas automáticas. No despliega: los jobs de deploy (development → staging → production) se quitaron
   hasta tener un servidor. Para volver a añadirlos hacen falta environments con sus secrets y variables.
+- **Spectra reutilizable** (`spectra-reusable.yml`): otros repos (backend, frontend) lo llaman en sus PRs.
+  Analiza el PR del repo que llama, publica el reporte en el PR y sube `reporte-PR-*.md` y
+  `flujo-PR-*.html` como artefacto `spectra-pr-<n>`.
+
+Ejemplo de workflow en el repo cliente (ej. `.github/workflows/spectra-qa.yml`):
+
+```yaml
+name: Spectra QA
+on:
+  pull_request:
+    branches: [qa]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  spectra:
+    uses: stalinriofrio/ecosistema-ia-spectraqa/.github/workflows/spectra-reusable.yml@main
+    with:
+      pr: ${{ github.event.pull_request.number }}
+      # figma: https://www.figma.com/design/<key>/...?node-id=1-2   (opcional, solo frontend)
+      # modo_gate: strict                                             (opcional: FAIL bloquea)
+    secrets:
+      LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+      LLM_PROVIDER: ${{ secrets.LLM_PROVIDER }}
+      LLM_MODEL: ${{ secrets.LLM_MODEL }}
+      # SPECTRA_READ_TOKEN: ${{ secrets.SPECTRA_READ_TOKEN }}   (solo si Spectra es privado)
+      # FIGMA_TOKEN: ${{ secrets.FIGMA_TOKEN }}                 (solo si usas figma)
+```
+
+Notas:
+- Los secrets `LLM_*` van en el repo cliente. No se pasan a PRs desde forks.
+- El repo cliente debe permitir a Actions escribir en PRs (Settings → Actions → Workflow permissions) o el bloque `permissions` ya lo concede.
+- Spectra se clona desde `ecosistema-ia-spectraqa@main`. Para fijar otra versión usa el input `spectra_ref`.
 
 ---
 

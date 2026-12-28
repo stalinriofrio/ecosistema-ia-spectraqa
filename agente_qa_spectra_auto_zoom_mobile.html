@@ -1,0 +1,2189 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Agente QA - Spectra | Flujo Interactivo 4 Modos + Auto-Zoom (Mobile)</title>
+  <style>
+    :root {
+      --bg-canvas: #0f111a;
+      --dot-color: rgba(148, 163, 184, 0.18);
+      --surface: #171a26;
+      --surface-elevated: #202536;
+      --border: #2e354d;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+
+      --c-trigger: #10b981;
+      --c-mcp: #8b5cf6;
+      --c-orchestrator: #f59e0b;
+      --c-agent: #3b82f6;
+      --c-risk: #f97316;
+      --c-pass: #10b981;
+      --c-warn: #eab308;
+      --c-fail: #ef4444;
+      --topbar-h: 68px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ================= BARRA SUPERIOR ================= */
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      min-height: var(--topbar-h);
+      background: rgba(15, 17, 26, 0.94);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      gap: 10px;
+      z-index: 40;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .topbar::-webkit-scrollbar { display: none; }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 16px;
+      color: #fff;
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.35);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .brand-sub {
+      font-size: 10.5px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .modes-scroll {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      flex-shrink: 0;
+    }
+    .modes-scroll::-webkit-scrollbar { display: none; }
+
+    .divider {
+      width: 1px;
+      height: 28px;
+      background: var(--border);
+      margin: 0 2px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      color: var(--text-primary);
+      padding: 7px 11px;
+      min-height: 36px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: #64748b;
+      background: #2a3147;
+      transform: translateY(-1px);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-mode {
+      background: #131622;
+      color: var(--text-secondary);
+      border-color: var(--border);
+      padding: 6px 10px;
+      font-size: 11px;
+    }
+
+    .btn-mode.active {
+      background: rgba(59, 130, 246, 0.18);
+      border-color: #3b82f6;
+      color: #e0f2fe;
+      box-shadow: 0 0 12px rgba(59, 130, 246, 0.25);
+    }
+
+    .btn-tour {
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      border-color: rgba(167, 139, 250, 0.55);
+      color: #fff;
+      box-shadow: 0 2px 14px rgba(139, 92, 246, 0.35);
+    }
+
+    .btn-tour:hover:not(:disabled) {
+      background: linear-gradient(135deg, #4f46e5, #7c3aed);
+      border-color: #c4b5fd;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #ea580c, #f59e0b);
+      border-color: rgba(245, 158, 11, 0.55);
+      color: #fff;
+      box-shadow: 0 2px 12px rgba(245, 158, 11, 0.25);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #c2410c, #d97706);
+      border-color: #fbbf24;
+    }
+
+    .btn-autozoom {
+      background: #131622;
+      color: var(--text-secondary);
+    }
+
+    .btn-autozoom.active {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: #10b981;
+      color: #6ee7b7;
+    }
+
+    .btn-warnonly {
+      background: #131622;
+      color: var(--text-secondary);
+      font-size: 10.5px;
+      padding: 6px 9px;
+    }
+
+    .btn-warnonly.active {
+      background: rgba(234, 179, 8, 0.18);
+      border-color: #eab308;
+      color: #fde047;
+    }
+
+    .gate-group {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #0f111a;
+      flex-shrink: 0;
+    }
+
+    .gate-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 6px 9px;
+      min-height: 36px;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .gate-btn.active-pass { background: rgba(16, 185, 129, 0.22); color: #34d399; }
+    .gate-btn.active-warn { background: rgba(234, 179, 8, 0.22); color: #fde047; }
+    .gate-btn.active-fail { background: rgba(239, 68, 68, 0.22); color: #f87171; }
+
+    /* Alternador Mapa / Lista (solo móvil) */
+    .view-switcher {
+      display: none;
+      background: #0f111a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .view-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 5px 9px;
+      min-height: 32px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .view-btn.active {
+      background: var(--surface-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+    }
+
+    /* Botón desplegable Controles en móvil */
+    .btn-controls-toggle {
+      display: none;
+    }
+
+    .controls-popover {
+      display: contents;
+    }
+
+    /* Pill de estado */
+    .status-bar {
+      position: fixed;
+      top: calc(var(--topbar-h) + 10px);
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(23, 26, 38, 0.92);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-primary);
+      z-index: 30;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+      max-width: 92vw;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #64748b;
+      flex-shrink: 0;
+    }
+
+    .status-dot.running {
+      background: #f59e0b;
+      box-shadow: 0 0 10px #f59e0b;
+      animation: pulse 1.1s infinite;
+    }
+
+    .status-dot.pass { background: #10b981; box-shadow: 0 0 10px #10b981; }
+    .status-dot.warn { background: #eab308; box-shadow: 0 0 10px #eab308; }
+    .status-dot.fail { background: #ef4444; box-shadow: 0 0 10px #ef4444; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
+
+    /* ================= LIENZO ESTILO N8N ================= */
+    #canvas-viewport {
+      position: fixed;
+      top: var(--topbar-h);
+      left: 0;
+      right: 0;
+      bottom: 0;
+      overflow: hidden;
+      cursor: grab;
+      touch-action: none;
+      background-color: var(--bg-canvas);
+      background-image: radial-gradient(var(--dot-color) 1.3px, transparent 1.3px);
+      background-size: 24px 24px;
+    }
+
+    #canvas-viewport.grabbing {
+      cursor: grabbing;
+    }
+
+    #canvas-world {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1760px;
+      height: 900px;
+      transform-origin: 0 0;
+      transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+
+    #canvas-world.dragging {
+      transition: none !important;
+    }
+
+    /* Etiquetas de columna */
+    .col-label {
+      position: absolute;
+      top: 60px;
+      width: 240px;
+      text-align: center;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #64748b;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(23, 26, 38, 0.72);
+      border: 1px dashed rgba(46, 53, 77, 0.95);
+      pointer-events: none;
+    }
+
+    /* Conexiones SVG */
+    .edges-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1760px;
+      height: 900px;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    .edge-path {
+      fill: none;
+      stroke: #334155;
+      stroke-width: 2.5;
+      transition: stroke 0.3s ease, stroke-width 0.3s ease, opacity 0.3s ease;
+    }
+
+    .edge-path.dimmed {
+      opacity: 0.2;
+      stroke-dasharray: 5 6;
+    }
+
+    .edge-path.completed {
+      stroke: #64748b;
+      stroke-width: 2.7;
+    }
+
+    .edge-path.active {
+      stroke: var(--edge-color, #f59e0b);
+      stroke-width: 3.4;
+      filter: drop-shadow(0 0 8px var(--edge-color, #f59e0b));
+    }
+
+    .edge-flow {
+      fill: none;
+      stroke: #ffffff;
+      stroke-width: 3;
+      stroke-linecap: round;
+      stroke-dasharray: 7 18;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .edge-flow.active {
+      opacity: 0.95;
+      animation: dashFlow 0.8s linear infinite;
+    }
+
+    @keyframes dashFlow {
+      from { stroke-dashoffset: 25; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    /* Nodos */
+    .node {
+      position: absolute;
+      width: 240px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.48);
+      cursor: pointer;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease, opacity 0.3s ease, transform 0.2s ease;
+      user-select: none;
+    }
+
+    .node:hover {
+      border-color: #64748b;
+      transform: translateY(-2px);
+    }
+
+    .node.dimmed {
+      opacity: 0.34;
+      filter: grayscale(0.65);
+    }
+
+    .node.protagonist {
+      border-color: rgba(249, 115, 22, 0.75);
+      box-shadow: 0 0 22px rgba(249, 115, 22, 0.2), 0 12px 30px rgba(0, 0, 0, 0.48);
+    }
+
+    .node.selected {
+      border-color: #f8fafc;
+      box-shadow: 0 0 0 3px rgba(248, 250, 252, 0.16), 0 14px 34px rgba(0, 0, 0, 0.65);
+    }
+
+    .node.active {
+      border-color: var(--node-color);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--node-color) 28%, transparent),
+                  0 0 30px color-mix(in srgb, var(--node-color) 38%, transparent);
+    }
+
+    .node.completed {
+      border-color: color-mix(in srgb, var(--node-color) 65%, #2e354d);
+    }
+
+    .node-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border-radius: 12.5px 12.5px 0 0;
+      background: color-mix(in srgb, var(--node-color) 18%, #171a26);
+      border-bottom: 1px solid color-mix(in srgb, var(--node-color) 35%, transparent);
+    }
+
+    .node-cat {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--node-color);
+    }
+
+    .node-pill {
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(15, 17, 26, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text-primary);
+    }
+
+    .node-body {
+      padding: 12px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .node-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: color-mix(in srgb, var(--node-color) 16%, #0f111a);
+      border: 1px solid color-mix(in srgb, var(--node-color) 38%, transparent);
+      display: grid;
+      place-items: center;
+      font-size: 17px;
+      flex-shrink: 0;
+    }
+
+    .node-title {
+      font-size: 12.8px;
+      font-weight: 700;
+      line-height: 1.25;
+      margin-bottom: 3px;
+    }
+
+    .node-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+      line-height: 1.35;
+    }
+
+    .node-skills {
+      padding: 0 12px 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .skill-chip {
+      font-size: 9.5px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(148, 163, 184, 0.1);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      color: #cbd5e1;
+    }
+
+    .node-footer {
+      padding: 7px 12px;
+      border-top: 1px solid rgba(46, 53, 77, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      color: #64748b;
+    }
+
+    .node-state { font-weight: 700; }
+    .node.active .node-state { color: var(--node-color); }
+    .node.completed .node-state { color: #34d399; }
+
+    .port {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #0f111a;
+      border: 2.5px solid #64748b;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+
+    .port-in { left: -7px; }
+    .port-out { right: -7px; }
+
+    .node.active .port,
+    .node.completed .port {
+      border-color: var(--node-color);
+      background: color-mix(in srgb, var(--node-color) 42%, #0f111a);
+    }
+
+    /* ================= VISTA LISTA MÓVIL ================= */
+    #list-view {
+      position: fixed;
+      top: var(--topbar-h);
+      left: 0;
+      right: 0;
+      bottom: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      background-color: var(--bg-canvas);
+      padding: 58px 14px 86px;
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    #list-view.open {
+      display: flex;
+    }
+
+    .list-step-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .list-step-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(23, 26, 38, 0.85);
+      border: 1px dashed rgba(46, 53, 77, 0.95);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #94a3b8;
+    }
+
+    .list-step-group.active-step .list-step-header {
+      border-color: #f59e0b;
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.14);
+    }
+
+    .list-card {
+      width: 100%;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: border-color 0.2s ease, transform 0.15s ease, opacity 0.2s ease;
+    }
+
+    .list-card:active {
+      transform: scale(0.985);
+    }
+
+    .list-card.dimmed {
+      opacity: 0.42;
+      filter: grayscale(0.6);
+    }
+
+    .list-card.protagonist {
+      border-color: rgba(249, 115, 22, 0.78);
+      box-shadow: 0 0 18px rgba(249, 115, 22, 0.18);
+    }
+
+    .list-card.active {
+      border-color: var(--node-color);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--node-color) 32%, transparent);
+    }
+
+    .list-card.selected {
+      border-color: #f8fafc;
+    }
+
+    /* ================= CONTROLES DE ZOOM FLOTANTES ================= */
+    .zoom-controls {
+      position: fixed;
+      left: 16px;
+      bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(23, 26, 38, 0.94);
+      border: 1px solid var(--border);
+      padding: 6px;
+      border-radius: 12px;
+      z-index: 30;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    .zoom-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-primary);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .zoom-btn:hover {
+      background: var(--surface-elevated);
+      border-color: var(--border);
+    }
+
+    .zoom-readout {
+      padding: 0 8px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      min-width: 46px;
+      text-align: center;
+    }
+
+    /* ================= DRAWER / BOTTOM SHEET JSON ================= */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 9, 15, 0.62);
+      backdrop-filter: blur(4px);
+      z-index: 37;
+      display: none;
+    }
+
+    .drawer-backdrop.open {
+      display: block;
+    }
+
+    .drawer {
+      position: fixed;
+      top: var(--topbar-h);
+      right: 0;
+      bottom: 0;
+      width: 390px;
+      max-width: 94vw;
+      background: rgba(23, 26, 38, 0.98);
+      backdrop-filter: blur(16px);
+      border-left: 1px solid var(--border);
+      z-index: 38;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: -12px 0 36px rgba(0, 0, 0, 0.55);
+    }
+
+    .drawer.open { transform: translateX(0); }
+
+    .drawer-handle {
+      display: none;
+      width: 44px;
+      height: 5px;
+      border-radius: 999px;
+      background: #475569;
+      margin: 10px auto 0;
+      flex-shrink: 0;
+    }
+
+    .drawer-header {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .drawer-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+
+    .drawer-title {
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+
+    .drawer-close {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 15px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .drawer-body {
+      padding: 16px 18px 28px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .section h4 {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      margin-bottom: 7px;
+    }
+
+    .section p {
+      font-size: 12.8px;
+      line-height: 1.55;
+      color: #cbd5e1;
+    }
+
+    .json-box {
+      background: #0b0d14;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.2px;
+      line-height: 1.5;
+      color: #93c5fd;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .json-out { color: #6ee7b7; }
+
+    /* ================= MODALES DEL TOUR GUIADO ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 9, 15, 0.78);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      background: #171a26;
+      border: 1px solid #3b4463;
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7);
+      animation: modalIn 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal-eyebrow {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(139, 92, 246, 0.2);
+      border: 1px solid rgba(167, 139, 250, 0.45);
+      color: #c4b5fd;
+      margin-bottom: 10px;
+    }
+
+    .modal-title {
+      font-size: 20px;
+      font-weight: 800;
+      margin-bottom: 10px;
+      line-height: 1.25;
+    }
+
+    .modal-text {
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: #cbd5e1;
+      margin-bottom: 14px;
+    }
+
+    .modal-box {
+      background: #0f111a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+
+    .modal-box-title {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #f59e0b;
+      margin-bottom: 6px;
+    }
+
+    .modal-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .m-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      color: #bfdbfe;
+    }
+
+    .countdown-wrap {
+      height: 5px;
+      width: 100%;
+      background: #0f111a;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    .countdown-bar {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #6366f1, #f59e0b);
+      transform-origin: left;
+      transition: transform 0.1s linear;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .modal-actions-btns {
+      display: flex;
+      gap: 8px;
+    }
+
+    .modal-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    /* ================= RESPONSIVE MÓVIL (<768px) ================= */
+    @media (max-width: 768px) {
+      :root {
+        --topbar-h: 108px;
+      }
+
+      .topbar {
+        flex-wrap: wrap;
+        padding: 8px 10px;
+        gap: 8px;
+        overflow: visible;
+      }
+
+      .brand-sub {
+        display: none;
+      }
+
+      .brand-title {
+        font-size: 13px;
+      }
+
+      .divider {
+        display: none;
+      }
+
+      .view-switcher {
+        display: inline-flex;
+        margin-left: auto;
+      }
+
+      .btn-controls-toggle {
+        display: inline-flex;
+      }
+
+      .modes-scroll {
+        order: 3;
+        width: 100%;
+        padding-bottom: 2px;
+      }
+
+      .actions-row {
+        order: 2;
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .actions-row .btn {
+        flex: 1;
+        font-size: 11px;
+        padding: 6px 8px;
+      }
+
+      /* Panel desplegable de controles secundarios en móvil */
+      .controls-popover {
+        display: none;
+        position: fixed;
+        top: calc(var(--topbar-h) + 6px);
+        left: 10px;
+        right: 10px;
+        background: rgba(23, 26, 38, 0.98);
+        backdrop-filter: blur(16px);
+        border: 1px solid #3b4463;
+        border-radius: 14px;
+        padding: 12px;
+        z-index: 45;
+        flex-direction: column;
+        gap: 10px;
+        box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65);
+      }
+
+      .controls-popover.open {
+        display: flex;
+      }
+
+      .controls-popover .toolbar-group {
+        width: 100%;
+        flex-wrap: wrap;
+      }
+
+      .controls-popover .btn,
+      .controls-popover .gate-group {
+        flex: 1;
+      }
+
+      .controls-popover .gate-btn {
+        flex: 1;
+      }
+
+      .status-bar {
+        top: calc(var(--topbar-h) + 8px);
+        font-size: 11px;
+        padding: 6px 12px;
+        max-width: calc(100vw - 20px);
+      }
+
+      .zoom-controls {
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: 12px;
+        padding: 5px;
+      }
+
+      /* Drawer como Bottom Sheet deslizante en móvil */
+      .drawer {
+        top: auto;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        max-width: 100%;
+        max-height: 75vh;
+        border-left: none;
+        border-top: 1px solid #3b4463;
+        border-radius: 20px 20px 0 0;
+        transform: translateY(105%);
+        box-shadow: 0 -16px 42px rgba(0, 0, 0, 0.65);
+      }
+
+      .drawer.open {
+        transform: translateY(0);
+      }
+
+      .drawer-handle {
+        display: block;
+      }
+
+      .drawer-header {
+        padding: 12px 16px;
+      }
+
+      .modal-card {
+        padding: 18px;
+      }
+
+      .modal-title {
+        font-size: 17px;
+      }
+
+      .modal-actions {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .modal-actions-btns {
+        width: 100%;
+      }
+
+      .modal-actions-btns .btn {
+        flex: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Barra superior -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">S</div>
+      <div>
+        <div class="brand-title">Agente QA - Spectra</div>
+        <div class="brand-sub">Ecosistema 4 Modos · Auto-Zoom Cinematográfico</div>
+      </div>
+    </div>
+
+    <div class="view-switcher" role="tablist" aria-label="Cambiar vista">
+      <button id="btnViewMap" class="view-btn" data-view="map">🗺 Mapa</button>
+      <button id="btnViewList" class="view-btn active" data-view="list">☰ Lista</button>
+    </div>
+
+    <div class="modes-scroll">
+      <button class="btn btn-mode active" data-mode="1">1. Pre-Dev (Solo HU)</button>
+      <button class="btn btn-mode" data-mode="2">2. Discovery (Solo Rama)</button>
+      <button class="btn btn-mode" data-mode="3">3. Desk Check (Rama+HU)</button>
+      <button class="btn btn-mode" data-mode="4">4. Post-Dev (PR/Pipeline)</button>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="toolbar-group actions-row">
+      <button id="btnTour" class="btn btn-tour">▶ Tour Guiado</button>
+      <button id="btnSimulate" class="btn btn-primary">▶ Simular</button>
+      <button id="btnControlsToggle" class="btn btn-controls-toggle" aria-expanded="false">⚙ Controles</button>
+    </div>
+
+    <!-- Controles secundarios (inline en desktop, popover en móvil) -->
+    <div id="controlsPopover" class="controls-popover">
+      <div class="toolbar-group">
+        <button id="btnAutozoom" class="btn btn-autozoom active" title="Activar o desactivar enfoque automático de cámara">🎥 Auto-Zoom: ON</button>
+        <button id="btnFit" class="btn" title="Ajustar vista al diagrama completo">Ajustar Vista</button>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="toolbar-group">
+        <div class="gate-group" title="Resultado del Quality Gate (Modo 4)">
+          <button class="gate-btn active-pass" data-gate="pass">PASS ✅</button>
+          <button class="gate-btn" data-gate="warn">WARN ⚠️</button>
+          <button class="gate-btn" data-gate="fail">FAIL ❌</button>
+        </div>
+        <button id="btnWarnOnly" class="btn btn-warnonly active" title="Durante las primeras 2 semanas FAIL degrada a WARN">
+          MODE: warn-only (2 sem.)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Indicador de estado flotante -->
+  <div class="status-bar">
+    <span id="statusDot" class="status-dot"></span>
+    <span id="statusText">Listo · Selecciona un modo o inicia el Tour Guiado</span>
+  </div>
+
+  <!-- Lienzo interactivo (Vista Mapa) -->
+  <main id="canvas-viewport">
+    <div id="canvas-world">
+      <div class="col-label" style="left: 40px;">Paso 1 · Trigger</div>
+      <div class="col-label" style="left: 360px;">Paso 2 · Capa MCP</div>
+      <div class="col-label" style="left: 680px;">Paso 3 · Orquestador</div>
+      <div class="col-label" style="left: 1000px;">Paso 4 · Especialistas</div>
+      <div class="col-label" style="left: 1380px;">Paso 5 · Output / Gate</div>
+
+      <svg id="edgesLayer" class="edges-layer" viewBox="0 0 1760 900"></svg>
+      <div id="nodesLayer"></div>
+    </div>
+  </main>
+
+  <!-- Vista Lista vertical (ideal para móvil) -->
+  <section id="list-view" aria-label="Vista lista por pasos"></section>
+
+  <!-- Controles de Zoom manual (solo Vista Mapa) -->
+  <div id="zoomControls" class="zoom-controls">
+    <button id="zoomOut" class="zoom-btn" title="Alejar">−</button>
+    <div id="zoomReadout" class="zoom-readout">80%</div>
+    <button id="zoomIn" class="zoom-btn" title="Acercar">+</button>
+    <button id="zoomFit" class="zoom-btn" title="Ajustar vista">⌖</button>
+  </div>
+
+  <!-- Backdrop del Drawer / Bottom Sheet -->
+  <div id="drawerBackdrop" class="drawer-backdrop"></div>
+
+  <!-- Drawer lateral / Bottom Sheet JSON -->
+  <aside id="drawer" class="drawer" aria-label="Inspector JSON">
+    <div class="drawer-handle"></div>
+    <div class="drawer-header">
+      <div>
+        <span id="drawerBadge" class="drawer-badge">Nodo</span>
+        <h2 id="drawerTitle" class="drawer-title">Selecciona un nodo</h2>
+      </div>
+      <button id="drawerClose" class="drawer-close" title="Cerrar">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div class="section">
+        <h4>Responsabilidad</h4>
+        <p id="drawerDesc">Haz clic en cualquier nodo del diagrama para inspeccionar su función, Skills activas y datos JSON.</p>
+      </div>
+      <div class="section">
+        <h4>Input (Entrada)</h4>
+        <pre id="drawerInput" class="json-box">{}</pre>
+      </div>
+      <div class="section">
+        <h4>Output (Salida)</h4>
+        <pre id="drawerOutput" class="json-box json-out">{}</pre>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Modal de Contexto del Tour Guiado -->
+  <div id="tourModal" class="modal-backdrop">
+    <div class="modal-card">
+      <span id="modalEyebrow" class="modal-eyebrow">Escenario 1 de 4</span>
+      <h2 id="modalTitle" class="modal-title">Modo 1: Pre-Dev (Solo HU / INVEST)</h2>
+      <p id="modalHappened" class="modal-text"></p>
+      <div class="modal-box">
+        <div class="modal-box-title">¿Qué hará Spectra a continuación?</div>
+        <p id="modalNext" class="modal-text" style="margin-bottom:0;"></p>
+      </div>
+      <div id="modalBadges" class="modal-badges"></div>
+      <div id="countdownWrap" class="countdown-wrap">
+        <div id="countdownBar" class="countdown-bar"></div>
+      </div>
+      <div class="modal-actions">
+        <label class="modal-toggle">
+          <input type="checkbox" id="chkAutoAdvance" checked />
+          Auto-avanzar en 5s
+        </label>
+        <div class="modal-actions-btns">
+          <button id="btnTourExit" class="btn">Salir del Tour</button>
+          <button id="btnTourContinue" class="btn btn-primary">Continuar ▶</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Final del Tour -->
+  <div id="summaryModal" class="modal-backdrop">
+    <div class="modal-card">
+      <span class="modal-eyebrow" style="background:rgba(16,185,129,0.18); color:#6ee7b7; border-color:rgba(16,185,129,0.45);">Tour Completado</span>
+      <h2 class="modal-title">Ciclo de vida QA cubierto al 100% 🎉</h2>
+      <p class="modal-text">
+        Acabas de recorrer los 4 escenarios reales del ecosistema <strong>Agente QA - Spectra</strong>: desde el nacimiento de una Historia de Usuario con validación <strong>INVEST</strong>, pasando por ramas sin HU (<strong>Discovery</strong>) y <strong>Desk Check</strong> en vivo, hasta el pipeline automatizado <strong>AuditorQA</strong> en GitHub Actions con modo <code>warn-only</code>.
+      </p>
+      <div class="modal-badges">
+        <span class="m-badge">1. Pre-Dev (INVEST)</span>
+        <span class="m-badge">2. Discovery (Reverse-QA)</span>
+        <span class="m-badge">3. Desk Check (Rama+HU)</span>
+        <span class="m-badge">4. Post-Dev (AuditorQA)</span>
+      </div>
+      <div class="modal-actions" style="justify-content:flex-end;">
+        <div class="modal-actions-btns">
+          <button id="btnSummaryClose" class="btn">Explorar libremente</button>
+          <button id="btnSummaryRestart" class="btn btn-tour">↺ Repetir Tour</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const NODE_WIDTH = 240;
+    const NODE_HEIGHT = 138;
+    const WORLD_W = 1760;
+    const WORLD_H = 900;
+
+    // Definición de los 4 escenarios del ecosistema
+    const MODES = {
+      1: {
+        name: '1. Pre-Dev (Solo HU / INVEST)',
+        short: 'Pre-Dev',
+        eyebrow: 'Escenario 1 de 4 · Pre-Dev',
+        happened: 'El PO acaba de crear la Historia de Usuario HU-452 en Jira. Todavía no existe código ni rama en GitHub, pero QA quiere adelantarse antes del Refinamiento.',
+        next: 'Spectra omite MCP GitHub, lee la HU desde Jira (y Figma si existe), ejecuta una auditoría INVEST flexible (WARNING + preguntas para la mesa DEV/PO/Stakeholder) y genera casos de prueba y datos base.',
+        badges: ['MCP: Jira + Figma (cond.)', 'Protagonista: Riesgos + Test Plan', 'Salida: Comentario en Jira'],
+        trigger: { title: 'HU creada en Jira', sub: 'Manual / Ready for Refinement', icon: '📋' },
+        mcp: { github: 'dimmed', jira: 'active', figma: 'conditional' },
+        protagonists: ['agent_risks', 'agent_testplan'],
+        output: { title: 'Comentario en Jira', sub: 'Semáforo INVEST + Casos base + Preguntas' }
+      },
+      2: {
+        name: '2. Discovery (Solo Rama, sin HU)',
+        short: 'Discovery',
+        eyebrow: 'Escenario 2 de 4 · Discovery / Reverse-QA',
+        happened: 'Un desarrollador avanzó un prototipo o urgencia técnica en la rama feat/pago-qr, pero aún no existe HU ni criterios de aceptación formales en Jira.',
+        next: 'Spectra lee el diff de la rama vía MCP GitHub, aplica ingeniería inversa para redactar un borrador de HU + Criterios (Dado/Cuando/Entonces), detecta supuestos riesgosos en el código y prepara preguntas para el Refinamiento.',
+        badges: ['MCP: GitHub (diff) + Figma (cond.)', 'Protagonista: Test Plan + Riesgos', 'Salida: Borrador HU + Supuestos'],
+        trigger: { title: 'Rama sin HU', sub: 'feat/pago-qr (sin criterios)', icon: '🌿' },
+        mcp: { github: 'active', jira: 'dimmed', figma: 'conditional' },
+        protagonists: ['agent_testplan', 'agent_risks'],
+        output: { title: 'Borrador HU + Criterios', sub: 'Reverse-QA + Supuestos a validar' }
+      },
+      3: {
+        name: '3. Desk Check (Rama + HU, sin PR)',
+        short: 'Desk Check',
+        eyebrow: 'Escenario 3 de 4 · Desk Check',
+        happened: 'El desarrollador ya tiene los cambios listos en su rama feat/HU-452 y quiere hacer un Desk Check en vivo con QA antes de abrir el Pull Request.',
+        next: 'Spectra activa los 3 MCPs en modo compare/diff, cruza la rama contra Jira y Figma, verifica si se cerraron las dudas de Pre-Dev y arma un checklist rápido para guiar la sesión QA + DEV.',
+        badges: ['MCP: GitHub (diff) + Jira + Figma', '4 Agentes activos', 'Salida: Checklist Desk Check'],
+        trigger: { title: 'Desk Check (Rama+HU)', sub: 'feat/HU-452 (antes del PR)', icon: '🤝' },
+        mcp: { github: 'active', jira: 'active', figma: 'active' },
+        protagonists: ['agent_frontend', 'agent_testplan'],
+        output: { title: 'Checklist Desk Check', sub: 'Guía en vivo QA + DEV sin bloquear' }
+      },
+      4: {
+        name: '4. Post-Dev (PR / Pipeline AuditorQA)',
+        short: 'Post-Dev',
+        eyebrow: 'Escenario 4 de 4 · Pipeline AuditorQA',
+        happened: 'El desarrollador abrió el Pull Request #452 hacia la rama qa. GitHub Actions dispara automáticamente el stage AuditorQA.',
+        next: 'Spectra audita el PR completo con los 3 MCPs y los 4 especialistas, gestiona memoria de re-auditoría en cada push y publica el Quality Gate (respetando el flag MODE: warn-only durante las 2 primeras semanas).',
+        badges: ['GitHub Actions · AuditorQA', 'MCP: GitHub PR + Jira + Figma', 'Salida: PR Comment + Quality Gate'],
+        trigger: { title: 'PR hacia rama qa', sub: 'GitHub Actions · AuditorQA', icon: '🚀' },
+        mcp: { github: 'active', jira: 'active', figma: 'active' },
+        protagonists: ['spectra', 'agent_backend'],
+        output: { title: 'PR Comment + Gate', sub: 'PASS / WARN / FAIL + warn-only' }
+      }
+    };
+
+    const STEP_TITLES = {
+      1: 'Paso 1 · Trigger',
+      2: 'Paso 2 · Capa MCP',
+      3: 'Paso 3 · Orquestador',
+      4: 'Paso 4 · Especialistas',
+      5: 'Paso 5 · Output / Quality Gate'
+    };
+
+    // Nodos base del canvas
+    const NODES = [
+      { id: 'trigger', step: 1, col: 'Trigger', color: '#10b981', x: 40, y: 380, hasIn: false, hasOut: true, icon: '🚀', title: 'Trigger', sub: '', skills: ['Detección automática'] },
+
+      { id: 'mcp_github', step: 2, col: 'MCP', color: '#8b5cf6', x: 360, y: 170, hasIn: true, hasOut: true, icon: '🐙', title: 'MCP GitHub', sub: 'Diff, ramas y comentarios PR', skills: ['compare/diff', 'PR API'] },
+      { id: 'mcp_jira', step: 2, col: 'MCP', color: '#8b5cf6', x: 360, y: 380, hasIn: true, hasOut: true, icon: '📋', title: 'MCP Jira', sub: 'HU, criterios y estado ticket', skills: ['Criterios CA', 'Draft HU'] },
+      { id: 'mcp_figma', step: 2, col: 'MCP', color: '#8b5cf6', x: 360, y: 590, hasIn: true, hasOut: true, icon: '🎨', title: 'MCP Figma', sub: 'Frames, tokens UI y estados UX', skills: ['Specs UI', 'Estados error'] },
+
+      { id: 'spectra', step: 3, col: 'Orquestador', color: '#f59e0b', x: 680, y: 380, hasIn: true, hasOut: true, icon: '🧠', title: 'Agente QA - Spectra', sub: 'Orquestador central y memoria PR', skills: ['Enrutamiento', 'Re-auditoría'] },
+
+      { id: 'agent_frontend', step: 4, col: 'Especialista', color: '#3b82f6', x: 1000, y: 115, hasIn: true, hasOut: true, icon: '🖥️', title: 'Agente QA - Frontend', sub: 'Diseño UI y funcionalidad', skills: ['Rev. Diseño', 'Vacío/Error/Loading'] },
+      { id: 'agent_backend', step: 4, col: 'Especialista', color: '#3b82f6', x: 1000, y: 295, hasIn: true, hasOut: true, icon: '⚙️', title: 'Agente QA - Backend', sub: 'Aceptación, E2E y docs API', skills: ['Rev. Aceptación', 'E2E / Endpoints'] },
+      { id: 'agent_testplan', step: 4, col: 'Especialista', color: '#3b82f6', x: 1000, y: 475, hasIn: true, hasOut: true, icon: '🗂️', title: 'Agente QA - Test Plan', sub: 'Impacto, regresión y casos', skills: ['Regresión rápida', 'Casos + Datos'] },
+      { id: 'agent_risks', step: 4, col: 'Especialista', color: '#f97316', x: 1000, y: 655, hasIn: true, hasOut: true, icon: '🛡️', title: 'Agente QA - Riesgos', sub: 'Producto, Proyecto e INVEST', skills: ['INVEST Flexible', 'Mesa DEV/PO'] },
+
+      { id: 'output', step: 5, col: 'Output', color: '#10b981', x: 1380, y: 380, hasIn: true, hasOut: false, icon: '📤', title: 'Output / Quality Gate', sub: 'Entregable por modo', skills: ['Reporte consolidado'] }
+    ];
+
+    const EDGES = [
+      { from: 'trigger', to: 'mcp_github', step: 2 },
+      { from: 'trigger', to: 'mcp_jira', step: 2 },
+      { from: 'trigger', to: 'mcp_figma', step: 2 },
+
+      { from: 'mcp_github', to: 'spectra', step: 3 },
+      { from: 'mcp_jira', to: 'spectra', step: 3 },
+      { from: 'mcp_figma', to: 'spectra', step: 3 },
+
+      { from: 'spectra', to: 'agent_frontend', step: 4 },
+      { from: 'spectra', to: 'agent_backend', step: 4 },
+      { from: 'spectra', to: 'agent_testplan', step: 4 },
+      { from: 'spectra', to: 'agent_risks', step: 4 },
+
+      { from: 'agent_frontend', to: 'output', step: 5 },
+      { from: 'agent_backend', to: 'output', step: 5 },
+      { from: 'agent_testplan', to: 'output', step: 5 },
+      { from: 'agent_risks', to: 'output', step: 5 }
+    ];
+
+    // Estado de la app
+    let currentMode = 1;
+    let currentStep = 0;
+    let gateScenario = 'pass';
+    let warnOnly = true;
+    let autoZoomEnabled = true;
+    let selectedNodeId = null;
+    let viewMode = window.innerWidth <= 768 ? 'list' : 'map';
+
+    let scale = 0.8;
+    let panX = 30;
+    let panY = 30;
+    let isDragging = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+
+    // Estado táctil (1 dedo pan / 2 dedos pinch-to-zoom)
+    let touchMode = null; // 'pan' | 'pinch' | null
+    let pinchStartDist = 0;
+    let pinchStartScale = 1;
+    let pinchMidX = 0;
+    let pinchMidY = 0;
+    let pinchWorldX = 0;
+    let pinchWorldY = 0;
+
+    let simTimer = null;
+    let tourActive = false;
+    let tourIndex = 1;
+    let countdownTimer = null;
+
+    // Referencias DOM
+    const viewport = document.getElementById('canvas-viewport');
+    const world = document.getElementById('canvas-world');
+    const listView = document.getElementById('list-view');
+    const edgesLayer = document.getElementById('edgesLayer');
+    const nodesLayer = document.getElementById('nodesLayer');
+    const zoomControls = document.getElementById('zoomControls');
+    const zoomReadout = document.getElementById('zoomReadout');
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+
+    const drawer = document.getElementById('drawer');
+    const drawerBackdrop = document.getElementById('drawerBackdrop');
+    const tourModal = document.getElementById('tourModal');
+    const summaryModal = document.getElementById('summaryModal');
+    const chkAutoAdvance = document.getElementById('chkAutoAdvance');
+
+    const btnViewMap = document.getElementById('btnViewMap');
+    const btnViewList = document.getElementById('btnViewList');
+    const btnControlsToggle = document.getElementById('btnControlsToggle');
+    const controlsPopover = document.getElementById('controlsPopover');
+
+    function isMobileView() {
+      return window.innerWidth <= 768;
+    }
+
+    function getEffectiveGate() {
+      if (currentMode !== 4) return 'pass';
+      if (gateScenario === 'fail' && warnOnly) return 'warn';
+      return gateScenario;
+    }
+
+    function getNodeColor(node) {
+      if (node.id === 'output') {
+        const g = getEffectiveGate();
+        if (g === 'fail') return '#ef4444';
+        if (g === 'warn') return '#eab308';
+        return '#10b981';
+      }
+      return node.color;
+    }
+
+    function isNodeDimmed(node) {
+      const m = MODES[currentMode];
+      if (node.id === 'mcp_github') return m.mcp.github === 'dimmed';
+      if (node.id === 'mcp_jira') return m.mcp.jira === 'dimmed';
+      if (node.id === 'mcp_figma') return m.mcp.figma === 'dimmed';
+      return false;
+    }
+
+    function applyViewMode(mode) {
+      viewMode = mode;
+      btnViewMap.classList.toggle('active', mode === 'map');
+      btnViewList.classList.toggle('active', mode === 'list');
+
+      if (mode === 'list') {
+        viewport.style.display = 'none';
+        zoomControls.style.display = 'none';
+        listView.classList.add('open');
+        renderListView();
+      } else {
+        listView.classList.remove('open');
+        viewport.style.display = 'block';
+        zoomControls.style.display = 'flex';
+        fitView();
+      }
+    }
+
+    function updateTransform() {
+      world.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+      zoomReadout.textContent = `${Math.round(scale * 100)}%`;
+    }
+
+    /**
+     * Ajuste inteligente de vista completa (desktop y móvil <768px).
+     */
+    function fitView() {
+      if (viewMode === 'list') return;
+      const vw = viewport.clientWidth || window.innerWidth;
+      const vh = viewport.clientHeight || (window.innerHeight - 108);
+      const mobile = isMobileView();
+      const pad = mobile ? 20 : 48;
+      const minScale = mobile ? 0.3 : 0.42;
+      const maxScale = mobile ? 0.9 : 1.05;
+
+      scale = Math.max(minScale, Math.min(maxScale, Math.min((vw - pad) / (WORLD_W - 60), (vh - pad) / (WORLD_H - 80))));
+      panX = (vw - (WORLD_W - 80) * scale) / 2;
+      panY = Math.max(mobile ? 18 : 12, (vh - (WORLD_H - 60) * scale) / 2);
+      updateTransform();
+    }
+
+    /**
+     * Enfoque automático cinematográfico adaptado a pantallas estrechas.
+     */
+    function focusNodes(nodeIds, targetZoom = 1.15) {
+      if (!autoZoomEnabled || !nodeIds || nodeIds.length === 0 || viewMode === 'list') return;
+
+      const vw = viewport.clientWidth || window.innerWidth;
+      const vh = viewport.clientHeight || (window.innerHeight - 108);
+      const mobile = isMobileView();
+
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+
+      nodeIds.forEach(id => {
+        const el = document.querySelector(`[data-node-id="${id}"]`);
+        if (!el) return;
+        const x = el.offsetLeft;
+        const y = el.offsetTop;
+        const w = el.offsetWidth;
+        const h = el.offsetHeight;
+        minX = Math.min(minX, x);
+        minY = Math.min(minY, y);
+        maxX = Math.max(maxX, x + w);
+        maxY = Math.max(maxY, y + h);
+      });
+
+      if (minX === Infinity) return;
+
+      const boxW = maxX - minX;
+      const boxH = maxY - minY;
+      const cx = minX + boxW / 2;
+      const cy = minY + boxH / 2;
+
+      const paddingX = mobile ? 44 : 140;
+      const paddingY = mobile ? 110 : 140;
+      const fitScaleX = vw / (boxW + paddingX);
+      const fitScaleY = vh / (boxH + paddingY);
+
+      const minZoom = mobile ? 0.72 : 0.65;
+      const maxZoom = mobile ? Math.min(targetZoom, 1.15) : targetZoom;
+
+      scale = Math.max(minZoom, Math.min(maxZoom, fitScaleX, fitScaleY));
+      panX = vw / 2 - cx * scale;
+      panY = vh / 2 - cy * scale - (mobile ? 8 : 0);
+      updateTransform();
+    }
+
+    function getNodePayload(node) {
+      const m = MODES[currentMode];
+      const effGate = getEffectiveGate();
+
+      const map = {
+        trigger: {
+          desc: `Dispara el flujo en ${m.name}.`,
+          input: { modo: m.short, origen: m.trigger.title, detalle: m.trigger.sub },
+          output: { evento_detectado: true, ruta: 'Capa MCP', ticket_o_rama: currentMode === 2 ? 'feat/pago-qr' : 'HU-452' }
+        },
+        mcp_github: {
+          desc: 'Conecta con GitHub para leer diffs de rama o el Pull Request completo e historial de comentarios.',
+          input: { servidor: 'mcp-github', modo: m.mcp.github },
+          output: m.mcp.github === 'dimmed'
+            ? { estado: 'OMITIDO', motivo: 'No existe rama ni PR todavía en Pre-Dev' }
+            : { archivos_cambiados: 4, lineas: '+142 / -19', tipo_lectura: currentMode === 4 ? 'PR #452 + comentarios' : 'compare/diff rama' }
+        },
+        mcp_jira: {
+          desc: 'Lee la Historia de Usuario, criterios de aceptación y reglas de negocio desde Jira.',
+          input: { servidor: 'mcp-jira', issue: currentMode === 2 ? 'NO_EXISTE' : 'HU-452' },
+          output: m.mcp.jira === 'dimmed'
+            ? { estado: 'MODO DRAFT', accion: 'Se propondrá borrador de HU para crear en Jira' }
+            : { titulo: 'Login biométrico', criterios: 3, estado_ticket: currentMode === 1 ? 'Refinement' : 'In Progress' }
+        },
+        mcp_figma: {
+          desc: 'Extrae frames, tokens visuales, estados vacíos/error y textos UX desde Figma.',
+          input: { servidor: 'mcp-figma', estado: m.mcp.figma },
+          output: m.mcp.figma === 'conditional'
+            ? { estado: 'CONDICIONAL', nota: 'Se consulta si ya existe enlace de diseño en la HU o rama' }
+            : { frame: 'Login-Biometrico-v2', estados: ['Inicial', 'Cargando', 'Error', 'Vacío'] }
+        },
+        spectra: {
+          desc: 'Cerebro orquestador: detecta el modo activo, enruta solo los agentes necesarios y gestiona memoria de re-auditoría en PR.',
+          input: { modo_activo: m.name, warn_only_2_semanas: warnOnly },
+          output: { agentes_activados: ['Frontend', 'Backend', 'Test Plan', 'Riesgos'], protagonistas: m.protagonists }
+        },
+        agent_frontend: {
+          desc: 'Audita fidelidad visual contra Figma y funcionalidad de UI (incluyendo estados vacíos, de error y loading).',
+          input: { ui_scope: currentMode === 1 ? 'Diseño Figma' : 'Código UI + Figma' },
+          output: { skills: ['Revisión Diseño', 'Funcionalidad (vacío/error/loading)'], hallazgo: 'Validar mensaje de timeout > 10s' }
+        },
+        agent_backend: {
+          desc: 'Audita trazabilidad de pruebas de aceptación, E2E y documentación de endpoints en la rama o PR.',
+          input: { criterios: ['CA-1', 'CA-2', 'CA-3'] },
+          output: { skills: ['Revisión Aceptación', 'E2E / Endpoints'], cobertura: currentMode === 1 ? 'Expectativas definidas' : '2/3 cubiertos en rama' }
+        },
+        agent_testplan: {
+          desc: 'Analiza cambios para regresión rápida y genera casos de prueba con datos de prueba (o borrador de HU en Discovery).',
+          input: { contexto: m.short },
+          output: currentMode === 2
+            ? { borrador_hu: 'Generado desde diff de rama', criterios_propuestos: 4, datos_prueba: 'Listos para Refinamiento' }
+            : { casos_generados: 6, datos_prueba: 'Tabla felices/borde/negativos', regresion: ['Login clásico', 'Recuperar clave'] }
+        },
+        agent_risks: {
+          desc: 'Evalúa criterios bajo INVEST de forma flexible (nunca bloquea por redacción) y propone preguntas para la mesa DEV/PO/Stakeholder.',
+          input: { modo_evaluacion: 'Flexible (WARNING + salida sugerida)' },
+          output: {
+            veredicto_invest: 'WARNING ⚠️',
+            pregunta_mesa: '¿Qué mensaje mostrar si el API responde 500? Definir con PO/DEV antes de salir.',
+            mitigacion: 'Feature flag opcional'
+          }
+        },
+        output: {
+          desc: `Entrega el resultado consolidado de ${m.name}.`,
+          input: { agentes: 4, modo_warn_only: currentMode === 4 ? warnOnly : 'N/A' },
+          output: currentMode === 4
+            ? {
+                veredicto_solicitado: gateScenario.toUpperCase(),
+                veredicto_efectivo: effGate.toUpperCase() + (gateScenario === 'fail' && warnOnly ? ' (degradado por warn-only 2 sem.)' : ''),
+                destino: 'Comentario en PR #452 + Jira HU-452'
+              }
+            : { entregable: m.output.title, detalle: m.output.sub }
+        }
+      };
+
+      return map[node.id];
+    }
+
+    function renderNodes() {
+      const m = MODES[currentMode];
+      nodesLayer.innerHTML = '';
+
+      NODES.forEach(node => {
+        const el = document.createElement('div');
+        const dimmed = isNodeDimmed(node);
+        const isProtag = m.protagonists.includes(node.id);
+        const color = getNodeColor(node);
+        const title = node.id === 'trigger' ? m.trigger.title : node.id === 'output' ? m.output.title : node.title;
+        const sub = node.id === 'trigger' ? m.trigger.sub : node.id === 'output' ? m.output.sub : node.sub;
+        const icon = node.id === 'trigger' ? m.trigger.icon : node.icon;
+
+        el.className = 'node'
+          + (dimmed ? ' dimmed' : '')
+          + (isProtag ? ' protagonist' : '')
+          + (node.step === currentStep ? ' active' : '')
+          + (currentStep > node.step ? ' completed' : '')
+          + (node.id === selectedNodeId ? ' selected' : '');
+        el.dataset.nodeId = node.id;
+        el.style.left = `${node.x}px`;
+        el.style.top = `${node.y}px`;
+        el.style.setProperty('--node-color', color);
+
+        let badgeText = `Paso ${node.step}`;
+        if (dimmed) badgeText = 'Omitido';
+        else if (isProtag) badgeText = '★ Protagonista';
+
+        let stateText = 'En espera';
+        if (dimmed) stateText = 'No aplica';
+        else if (currentStep === node.step) stateText = node.id === 'output' ? (currentMode === 4 ? getEffectiveGate().toUpperCase() : 'Entregado ✓') : 'Ejecutando...';
+        else if (currentStep > node.step) stateText = 'Completado ✓';
+
+        const skillsHtml = node.skills.map(s => `<span class="skill-chip">${s}</span>`).join('');
+
+        el.innerHTML = `
+          ${node.hasIn ? '<div class="port port-in"></div>' : ''}
+          <div class="node-header">
+            <span class="node-cat">${node.col}</span>
+            <span class="node-pill">${badgeText}</span>
+          </div>
+          <div class="node-body">
+            <div class="node-icon">${icon}</div>
+            <div>
+              <div class="node-title">${title}</div>
+              <div class="node-sub">${sub}</div>
+            </div>
+          </div>
+          <div class="node-skills">${skillsHtml}</div>
+          <div class="node-footer">
+            <span>Spectra · ${m.short}</span>
+            <span class="node-state">${stateText}</span>
+          </div>
+          ${node.hasOut ? '<div class="port port-out"></div>' : ''}
+        `;
+
+        el.addEventListener('click', e => {
+          e.stopPropagation();
+          openInspector(node.id);
+        });
+
+        nodesLayer.appendChild(el);
+      });
+    }
+
+    function renderListView() {
+      const m = MODES[currentMode];
+      listView.innerHTML = '';
+
+      for (let step = 1; step <= 5; step++) {
+        const group = document.createElement('div');
+        group.className = 'list-step-group' + (currentStep === step ? ' active-step' : '');
+        group.dataset.step = step;
+
+        const header = document.createElement('div');
+        header.className = 'list-step-header';
+        header.innerHTML = `<span>${STEP_TITLES[step]}</span><span>${currentStep === step ? '● Activo' : currentStep > step ? '✓ Hecho' : 'En espera'}</span>`;
+        group.appendChild(header);
+
+        const stepNodes = NODES.filter(n => n.step === step);
+        stepNodes.forEach(node => {
+          const dimmed = isNodeDimmed(node);
+          const isProtag = m.protagonists.includes(node.id);
+          const color = getNodeColor(node);
+          const title = node.id === 'trigger' ? m.trigger.title : node.id === 'output' ? m.output.title : node.title;
+          const sub = node.id === 'trigger' ? m.trigger.sub : node.id === 'output' ? m.output.sub : node.sub;
+          const icon = node.id === 'trigger' ? m.trigger.icon : node.icon;
+
+          let badgeText = `Paso ${node.step}`;
+          if (dimmed) badgeText = 'Omitido';
+          else if (isProtag) badgeText = '★ Protagonista';
+
+          let stateText = 'En espera';
+          if (dimmed) stateText = 'No aplica';
+          else if (currentStep === node.step) stateText = node.id === 'output' ? (currentMode === 4 ? getEffectiveGate().toUpperCase() : 'Entregado ✓') : 'Ejecutando...';
+          else if (currentStep > node.step) stateText = 'Completado ✓';
+
+          const card = document.createElement('div');
+          card.className = 'list-card'
+            + (dimmed ? ' dimmed' : '')
+            + (isProtag ? ' protagonist' : '')
+            + (currentStep === node.step ? ' active' : '')
+            + (node.id === selectedNodeId ? ' selected' : '');
+          card.style.setProperty('--node-color', color);
+
+          const skillsHtml = node.skills.map(s => `<span class="skill-chip">${s}</span>`).join('');
+
+          card.innerHTML = `
+            <div class="node-header">
+              <span class="node-cat">${node.col}</span>
+              <span class="node-pill">${badgeText}</span>
+            </div>
+            <div class="node-body">
+              <div class="node-icon">${icon}</div>
+              <div>
+                <div class="node-title">${title}</div>
+                <div class="node-sub">${sub}</div>
+              </div>
+            </div>
+            <div class="node-skills">${skillsHtml}</div>
+            <div class="node-footer">
+              <span>Spectra · ${m.short}</span>
+              <span class="node-state" style="color:${currentStep === node.step ? color : currentStep > node.step ? '#34d399' : '#64748b'}">${stateText}</span>
+            </div>
+          `;
+
+          card.addEventListener('click', () => openInspector(node.id));
+          group.appendChild(card);
+        });
+
+        listView.appendChild(group);
+      }
+    }
+
+    function renderEdges() {
+      const svgNS = 'http://www.w3.org/2000/svg';
+      edgesLayer.innerHTML = '';
+
+      EDGES.forEach(edge => {
+        const from = NODES.find(n => n.id === edge.from);
+        const to = NODES.find(n => n.id === edge.to);
+        const x1 = from.x + NODE_WIDTH + 6;
+        const y1 = from.y + NODE_HEIGHT / 2;
+        const x2 = to.x - 6;
+        const y2 = to.y + NODE_HEIGHT / 2;
+        const dx = Math.max(55, (x2 - x1) * 0.5);
+        const d = `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+
+        const dimmed = isNodeDimmed(from) || isNodeDimmed(to);
+        const isActive = !dimmed && currentStep === edge.step;
+        const isCompleted = !dimmed && currentStep > edge.step;
+
+        const path = document.createElementNS(svgNS, 'path');
+        path.setAttribute('d', d);
+        path.setAttribute('class', `edge-path ${dimmed ? 'dimmed' : isActive ? 'active' : isCompleted ? 'completed' : ''}`);
+        path.style.setProperty('--edge-color', getNodeColor(to));
+        edgesLayer.appendChild(path);
+
+        if (isActive) {
+          const flow = document.createElementNS(svgNS, 'path');
+          flow.setAttribute('d', d);
+          flow.setAttribute('class', 'edge-flow active');
+          edgesLayer.appendChild(flow);
+        }
+      });
+    }
+
+    function updateStatus() {
+      const m = MODES[currentMode];
+      statusDot.className = 'status-dot';
+      if (currentStep === 0) {
+        statusText.textContent = `${m.name} · Listo para simular`;
+      } else if (currentStep < 5) {
+        statusDot.classList.add('running');
+        statusText.textContent = `${m.short} · Paso ${currentStep} de 5 en ejecución...`;
+      } else {
+        const g = getEffectiveGate();
+        statusDot.classList.add(g);
+        statusText.textContent = currentMode === 4
+          ? `AuditorQA finalizado · ${g.toUpperCase()}${gateScenario === 'fail' && warnOnly ? ' (degradado por warn-only)' : ''}`
+          : `${m.short} finalizado · ${m.output.title}`;
+      }
+    }
+
+    function openInspector(nodeId) {
+      selectedNodeId = nodeId;
+      const node = NODES.find(n => n.id === nodeId);
+      const data = getNodePayload(node);
+      const color = getNodeColor(node);
+
+      const badge = document.getElementById('drawerBadge');
+      badge.textContent = `${node.col} · ${MODES[currentMode].short}`;
+      badge.style.background = `${color}26`;
+      badge.style.color = color;
+      badge.style.border = `1px solid ${color}55`;
+
+      document.getElementById('drawerTitle').textContent = `${node.icon} ${node.title}`;
+      document.getElementById('drawerDesc').textContent = data.desc;
+      document.getElementById('drawerInput').textContent = JSON.stringify(data.input, null, 2);
+      document.getElementById('drawerOutput').textContent = JSON.stringify(data.output, null, 2);
+      drawer.classList.add('open');
+      if (isMobileView()) drawerBackdrop.classList.add('open');
+      renderNodes();
+      if (viewMode === 'list') renderListView();
+    }
+
+    function closeInspector() {
+      drawer.classList.remove('open');
+      drawerBackdrop.classList.remove('open');
+    }
+
+    function setMode(modeNum) {
+      currentMode = modeNum;
+      currentStep = 0;
+      document.querySelectorAll('.btn-mode').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.mode) === modeNum);
+      });
+      renderNodes();
+      renderEdges();
+      if (viewMode === 'list') renderListView();
+      updateStatus();
+      if (selectedNodeId && drawer.classList.contains('open')) openInspector(selectedNodeId);
+    }
+
+    function stopSimulation() {
+      if (simTimer) {
+        clearInterval(simTimer);
+        simTimer = null;
+      }
+      document.getElementById('btnSimulate').textContent = isMobileView() ? '▶ Simular' : '▶ Simular Flujo';
+    }
+
+    function runStep(step) {
+      currentStep = step;
+      renderNodes();
+      renderEdges();
+      if (viewMode === 'list') {
+        renderListView();
+        const activeGroup = listView.querySelector(`.list-step-group[data-step="${step}"]`);
+        if (activeGroup) activeGroup.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      updateStatus();
+
+      const focusTargets = {
+        1: [['trigger'], 1.22],
+        2: [['mcp_github', 'mcp_jira', 'mcp_figma'], 0.98],
+        3: [['spectra'], 1.25],
+        4: [['agent_frontend', 'agent_backend', 'agent_testplan', 'agent_risks'], 0.88],
+        5: [['output'], 1.20]
+      };
+
+      if (focusTargets[step]) {
+        focusNodes(focusTargets[step][0], focusTargets[step][1]);
+      }
+    }
+
+    function simulateCurrentMode(onComplete) {
+      stopSimulation();
+      currentStep = 0;
+      runStep(1);
+      document.getElementById('btnSimulate').textContent = '⏸ Simulando...';
+
+      simTimer = setInterval(() => {
+        if (currentStep >= 5) {
+          stopSimulation();
+          setTimeout(() => {
+            fitView();
+            if (typeof onComplete === 'function') onComplete();
+          }, 950);
+          return;
+        }
+        runStep(currentStep + 1);
+      }, 1750);
+    }
+
+    // Tour Guiado Secuencial (4 Escenarios)
+    function clearCountdown() {
+      if (countdownTimer) {
+        clearInterval(countdownTimer);
+        countdownTimer = null;
+      }
+    }
+
+    function openTourModal(modeNum) {
+      closeInspector();
+      const m = MODES[modeNum];
+      document.getElementById('modalEyebrow').textContent = m.eyebrow;
+      document.getElementById('modalTitle').textContent = m.name;
+      document.getElementById('modalHappened').textContent = m.happened;
+      document.getElementById('modalNext').textContent = m.next;
+      document.getElementById('modalBadges').innerHTML = m.badges.map(b => `<span class="m-badge">${b}</span>`).join('');
+      tourModal.classList.add('open');
+
+      clearCountdown();
+      const bar = document.getElementById('countdownBar');
+      bar.style.transform = 'scaleX(1)';
+
+      if (chkAutoAdvance.checked) {
+        const totalMs = 5000;
+        let elapsed = 0;
+        countdownTimer = setInterval(() => {
+          if (!chkAutoAdvance.checked || !tourActive) {
+            clearCountdown();
+            return;
+          }
+          elapsed += 100;
+          bar.style.transform = `scaleX(${Math.max(0, 1 - elapsed / totalMs)})`;
+          if (elapsed >= totalMs) {
+            clearCountdown();
+            proceedTourScenario();
+          }
+        }, 100);
+      }
+    }
+
+    function startTour() {
+      stopSimulation();
+      controlsPopover.classList.remove('open');
+      btnControlsToggle.setAttribute('aria-expanded', 'false');
+      tourActive = true;
+      tourIndex = 1;
+      setMode(1);
+      fitView();
+      openTourModal(1);
+    }
+
+    function exitTour() {
+      tourActive = false;
+      clearCountdown();
+      stopSimulation();
+      tourModal.classList.remove('open');
+      fitView();
+    }
+
+    function proceedTourScenario() {
+      clearCountdown();
+      tourModal.classList.remove('open');
+      setMode(tourIndex);
+      simulateCurrentMode(() => {
+        if (!tourActive) return;
+        if (tourIndex < 4) {
+          tourIndex++;
+          openTourModal(tourIndex);
+        } else {
+          tourActive = false;
+          summaryModal.classList.add('open');
+        }
+      });
+    }
+
+    // Eventos UI
+    btnViewMap.addEventListener('click', () => applyViewMode('map'));
+    btnViewList.addEventListener('click', () => applyViewMode('list'));
+
+    btnControlsToggle.addEventListener('click', e => {
+      e.stopPropagation();
+      const isOpen = controlsPopover.classList.toggle('open');
+      btnControlsToggle.setAttribute('aria-expanded', String(isOpen));
+    });
+
+    document.addEventListener('click', e => {
+      if (isMobileView() && controlsPopover.classList.contains('open')) {
+        if (!e.target.closest('#controlsPopover') && !e.target.closest('#btnControlsToggle')) {
+          controlsPopover.classList.remove('open');
+          btnControlsToggle.setAttribute('aria-expanded', 'false');
+        }
+      }
+    });
+
+    document.querySelectorAll('.btn-mode').forEach(btn => {
+      btn.addEventListener('click', () => {
+        exitTour();
+        setMode(Number(btn.dataset.mode));
+        fitView();
+      });
+    });
+
+    document.getElementById('btnTour').addEventListener('click', startTour);
+    document.getElementById('btnTourContinue').addEventListener('click', proceedTourScenario);
+    document.getElementById('btnTourExit').addEventListener('click', exitTour);
+    document.getElementById('btnSummaryClose').addEventListener('click', () => summaryModal.classList.remove('open'));
+    document.getElementById('btnSummaryRestart').addEventListener('click', () => {
+      summaryModal.classList.remove('open');
+      startTour();
+    });
+
+    document.getElementById('btnSimulate').addEventListener('click', () => {
+      controlsPopover.classList.remove('open');
+      if (simTimer) {
+        stopSimulation();
+        return;
+      }
+      simulateCurrentMode();
+    });
+
+    document.getElementById('btnAutozoom').addEventListener('click', () => {
+      autoZoomEnabled = !autoZoomEnabled;
+      const btn = document.getElementById('btnAutozoom');
+      btn.textContent = autoZoomEnabled ? '🎥 Auto-Zoom: ON' : '🎥 Auto-Zoom: OFF';
+      btn.classList.toggle('active', autoZoomEnabled);
+      if (!autoZoomEnabled) fitView();
+    });
+
+    document.getElementById('btnFit').addEventListener('click', () => {
+      if (viewMode === 'list') applyViewMode('map');
+      fitView();
+    });
+    document.getElementById('zoomFit').addEventListener('click', fitView);
+    document.getElementById('zoomIn').addEventListener('click', () => {
+      scale = Math.min(1.6, scale + 0.12);
+      updateTransform();
+    });
+    document.getElementById('zoomOut').addEventListener('click', () => {
+      scale = Math.max(0.3, scale - 0.12);
+      updateTransform();
+    });
+
+    document.querySelectorAll('.gate-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        gateScenario = btn.dataset.gate;
+        document.querySelectorAll('.gate-btn').forEach(b => b.classList.remove('active-pass', 'active-warn', 'active-fail'));
+        btn.classList.add(`active-${gateScenario}`);
+        renderNodes();
+        renderEdges();
+        if (viewMode === 'list') renderListView();
+        updateStatus();
+        if (selectedNodeId === 'output' && drawer.classList.contains('open')) openInspector('output');
+      });
+    });
+
+    document.getElementById('btnWarnOnly').addEventListener('click', () => {
+      warnOnly = !warnOnly;
+      document.getElementById('btnWarnOnly').classList.toggle('active', warnOnly);
+      renderNodes();
+      renderEdges();
+      if (viewMode === 'list') renderListView();
+      updateStatus();
+      if (selectedNodeId === 'output' && drawer.classList.contains('open')) openInspector('output');
+    });
+
+    document.getElementById('drawerClose').addEventListener('click', closeInspector);
+    drawerBackdrop.addEventListener('click', closeInspector);
+
+    // ================= DRAG & WHEEL (MOUSE) =================
+    viewport.addEventListener('mousedown', e => {
+      if (e.target.closest('.node')) return;
+      isDragging = true;
+      dragStartX = e.clientX - panX;
+      dragStartY = e.clientY - panY;
+      viewport.classList.add('grabbing');
+      world.classList.add('dragging');
+    });
+
+    window.addEventListener('mousemove', e => {
+      if (!isDragging) return;
+      panX = e.clientX - dragStartX;
+      panY = e.clientY - dragStartY;
+      updateTransform();
+    });
+
+    window.addEventListener('mouseup', () => {
+      isDragging = false;
+      viewport.classList.remove('grabbing');
+      world.classList.remove('dragging');
+    });
+
+    viewport.addEventListener('wheel', e => {
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.08 : -0.08;
+      scale = Math.max(0.3, Math.min(1.6, scale + delta));
+      updateTransform();
+    }, { passive: false });
+
+    // ================= GESTOS TÁCTILES (1 DEDO PAN / 2 DEDOS PINCH-TO-ZOOM) =================
+    function getTouchDist(t1, t2) {
+      const dx = t1.clientX - t2.clientX;
+      const dy = t1.clientY - t2.clientY;
+      return Math.hypot(dx, dy);
+    }
+
+    viewport.addEventListener('touchstart', e => {
+      if (e.touches.length === 1) {
+        if (e.target.closest('.node')) return;
+        touchMode = 'pan';
+        dragStartX = e.touches[0].clientX - panX;
+        dragStartY = e.touches[0].clientY - panY;
+        world.classList.add('dragging');
+      } else if (e.touches.length === 2) {
+        touchMode = 'pinch';
+        world.classList.add('dragging');
+        const rect = viewport.getBoundingClientRect();
+        pinchStartDist = getTouchDist(e.touches[0], e.touches[1]);
+        pinchStartScale = scale;
+        pinchMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2 - rect.left;
+        pinchMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2 - rect.top;
+        pinchWorldX = (pinchMidX - panX) / scale;
+        pinchWorldY = (pinchMidY - panY) / scale;
+      }
+    }, { passive: true });
+
+    viewport.addEventListener('touchmove', e => {
+      if (!touchMode) return;
+      if (touchMode === 'pan' && e.touches.length === 1) {
+        e.preventDefault();
+        panX = e.touches[0].clientX - dragStartX;
+        panY = e.touches[0].clientY - dragStartY;
+        updateTransform();
+      } else if (touchMode === 'pinch' && e.touches.length === 2 && pinchStartDist > 0) {
+        e.preventDefault();
+        const dist = getTouchDist(e.touches[0], e.touches[1]);
+        const newScale = Math.max(0.3, Math.min(1.8, pinchStartScale * (dist / pinchStartDist)));
+        scale = newScale;
+        panX = pinchMidX - pinchWorldX * scale;
+        panY = pinchMidY - pinchWorldY * scale;
+        updateTransform();
+      }
+    }, { passive: false });
+
+    viewport.addEventListener('touchend', e => {
+      if (e.touches.length === 0) {
+        touchMode = null;
+        world.classList.remove('dragging');
+      } else if (e.touches.length === 1 && touchMode === 'pinch') {
+        touchMode = 'pan';
+        dragStartX = e.touches[0].clientX - panX;
+        dragStartY = e.touches[0].clientY - panY;
+      }
+    }, { passive: true });
+
+    window.addEventListener('resize', () => {
+      if (!isMobileView() && viewMode === 'list') {
+        applyViewMode('map');
+      } else if (viewMode === 'map') {
+        fitView();
+      }
+    });
+
+    window.addEventListener('load', () => {
+      renderNodes();
+      renderEdges();
+      updateStatus();
+      applyViewMode(isMobileView() ? 'list' : 'map');
+    });
+  </script>
+</body>
+</html>

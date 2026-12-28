@@ -198,17 +198,16 @@ tests/                  pruebas con node:test
 docs/                   (en el repo objetivo, no aquí)
 .github/workflows/
   auditor-qa.yml        Spectra en cada PR hacia qa; publica el reporte en el PR
-  ci-cd.yml             build, pruebas, release y deploy a dev → staging → prod (push a main)
+  ci-cd.yml             build, pruebas y release (push a main)
 ```
 
 ### CI/CD
 
 - **AuditorQA** (`auditor-qa.yml`): se ejecuta en PRs hacia `qa`. Necesita los secrets `LLM_API_KEY`,
   `LLM_PROVIDER` y `LLM_MODEL` en el repositorio.
-- **CI/CD** (`ci-cd.yml`): en push a `main` compila, prueba, crea tag y release con notas automáticas, y
-  despliega a los environments `development`, `staging` y `production`. Cada environment necesita sus
-  secrets (`SSH_HOST`, `SSH_USER`, `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS`) y la variable `DEPLOY_PATH`.
-  El reinicio del servicio es un placeholder.
+- **CI/CD** (`ci-cd.yml`): en push a `main` compila, prueba, empaqueta el artefacto y crea tag y release
+  con notas automáticas. No despliega: los jobs de deploy (development → staging → production) se quitaron
+  hasta tener un servidor. Para volver a añadirlos hacen falta environments con sus secrets y variables.
 
 ---
 

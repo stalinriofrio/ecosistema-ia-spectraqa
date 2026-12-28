@@ -112,6 +112,14 @@ Variables principales (ver `.env.example`):
 
 Si `LLM_API_KEY` está vacía, los agentes usan mock. Si `USE_MOCK_DATA=true`, nada sale a la red.
 
+Para comprobar la conexión al modelo antes de correr Spectra:
+
+```bash
+npm run llm:check
+```
+
+Imprime proveedor, modelo y base URL (nunca la key) y dice si la respuesta es JSON válido.
+
 ---
 
 ## Uso
@@ -208,8 +216,10 @@ docs/                   (en el repo objetivo, no aquí)
 
 - Verificado con datos mock: los 4 modos, el Quality Gate, la re-auditoría, el Plan de Certificación, el
   mapa de módulos, el recorrido del flujo y las pruebas unitarias.
-- **Pendiente:** el endpoint del LLM configurado devuelve `OK` en texto plano en vez de JSON, así que el
-  análisis real con modelo todavía no se validó. Mientras tanto, usa el reporte como borrador y revisa a mano.
+- **Pendiente:** el endpoint de GitHub Models (`https://models.github.ai/inference`) responde `OK` en texto
+  plano a cualquier ruta, así que hoy no sirve como proveedor. Verifícalo con `npm run llm:check`.
+  Para usar el análisis real, configura un proveedor que devuelva JSON (por ejemplo OpenAI, Gemini o
+  Anthropic) con su `LLM_API_KEY`. Mientras tanto, usa el reporte como borrador y revisa a mano.
 - Pendiente: integración real con Figma (sin `FIGMA_TOKEN` usa mock) y el trigger de Jira al crear una HU
   (hoy se ejecuta a mano desde la CLI).
 

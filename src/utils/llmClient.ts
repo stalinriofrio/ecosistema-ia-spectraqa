@@ -105,7 +105,8 @@ async function enviar(provider: LLMProvider, apiKey: string, model: string, syst
       }),
     });
   } else {
-    res = await fetch("https://api.anthropic.com/v1/messages", {
+    const base = (process.env["LLM_BASE_URL"] ?? "").trim() || "https://api.anthropic.com";
+    res = await fetch(`${base.replace(/\/+$/, "")}/v1/messages`, {
       method: "POST",
       signal,
       headers: {
@@ -134,7 +135,11 @@ async function enviar(provider: LLMProvider, apiKey: string, model: string, syst
   try {
     data = JSON.parse(crudo);
   } catch {
-    throw new Error(`Respuesta no JSON de ${provider} (HTTP ${res.status}): ${crudo.slice(0, 200)}`);
+    // Suele pasar cuando el endpoint es un proxy o una página, no el API del modelo.
+    throw new Error(
+      `Respuesta no JSON de ${provider} (HTTP ${res.status}): "${crudo.slice(0, 200)}". ` +
+        `Revisa LLM_BASE_URL (${(process.env["LLM_BASE_URL"] ?? "").trim() || "por defecto"}) y que el token tenga acceso al modelo.`,
+    );
   }
   return extraerTexto(provider, data);
 }

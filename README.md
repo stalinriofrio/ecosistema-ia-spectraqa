@@ -112,6 +112,12 @@ Variables principales (ver `.env.example`):
 
 Si `LLM_API_KEY` está vacía, los agentes usan mock. Si `USE_MOCK_DATA=true`, nada sale a la red.
 
+| `SPECTRA_LLM` | `auto` (default): LLM si hay key y `USE_MOCK_DATA` no es `true`; si no, mock. `mock`: nunca llama al LLM. `real`: exige `LLM_API_KEY` y llama aunque `USE_MOCK_DATA=true`. |
+|---|---|
+
+Antes de cualquier LLM real, el texto que sale hacia el LLM y los reportes pasan por redacción de secretos
+(tokens `ghp_`/`github_pat_`, `sk-`, `AIza`, claves PEM, asignaciones `password=`, etc.).
+
 Para comprobar la conexión al modelo antes de correr Spectra:
 
 ```bash
@@ -121,6 +127,13 @@ npm run llm:check
 Imprime proveedor, modelo y base URL (nunca la key) y dice si la respuesta es JSON válido.
 
 ---
+
+## Salidas por ejecución
+
+- `reporte-<etiqueta>.md`: reporte completo (con secretos redactados).
+- `flujo-<etiqueta>.html`: recorrido del flujo.
+- `casos-<etiqueta>-<tabla>.csv`: una CSV por tabla de casos o escenarios (Excel, Xray, TestRail).
+- Con `--publish` en PR: comentario en el PR y check run **Spectra QA** en el commit (`PASS` → success, `WARN` → neutral, `FAIL` → failure). El check requiere `checks: write`.
 
 ## Uso
 
@@ -205,7 +218,7 @@ docs/                   (en el repo objetivo, no aquí)
 ### CI/CD
 
 - **AuditorQA** (`auditor-qa.yml`): se ejecuta en PRs hacia `qa`. Necesita los secrets `LLM_API_KEY`,
-  `LLM_PROVIDER` y `LLM_MODEL` en el repositorio.
+  `LLM_PROVIDER` y `LLM_MODEL` en el repositorio. Para mock sin LLM, no crees `LLM_API_KEY` o deja `llm_modo: mock`.
 - **CI/CD** (`ci-cd.yml`): en push a `main` compila, prueba, empaqueta el artefacto y crea tag y release
   con notas automáticas. No despliega: los jobs de deploy (development → staging → production) se quitaron
   hasta tener un servidor. Para volver a añadirlos hacen falta environments con sus secrets y variables.
@@ -223,6 +236,7 @@ on:
 permissions:
   contents: read
   pull-requests: write
+  checks: write
 jobs:
   spectra:
     uses: stalinriofrio/ecosistema-ia-spectraqa/.github/workflows/spectra-reusable.yml@main
@@ -230,6 +244,7 @@ jobs:
       pr: ${{ github.event.pull_request.number }}
       # figma: https://www.figma.com/design/<key>/...?node-id=1-2   (opcional, solo frontend)
       # modo_gate: strict                                             (opcional: FAIL bloquea)
+      # llm_modo: mock                                                (opcional: auto | mock | real)
     secrets:
       LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
       LLM_PROVIDER: ${{ secrets.LLM_PROVIDER }}

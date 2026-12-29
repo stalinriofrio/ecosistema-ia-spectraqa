@@ -4,3 +4,4 @@ dist/
 .spectra/
 reporte-*.md
 flujo-*.html
+casos-*.csv

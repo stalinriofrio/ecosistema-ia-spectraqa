@@ -24,13 +24,19 @@ export interface DiffInfo {
   archivos: ArchivoCambiado[];
   /** Diff unificado completo (PR) o concatenado de patches (rama). */
   diffTexto: string;
+  /** SHA del último commit del PR (head). `null` en ramas o mock. */
+  headSha: string | null;
 }
+
+export type ConclusionCheck = "success" | "neutral" | "failure";
 
 export interface GithubClient {
   getPullRequest(prNumber: number): Promise<DiffInfo>;
   getBranchDiff(branch: string, baseBranch?: string): Promise<DiffInfo>;
   /** Publica un comentario en el PR. Solo se invoca con `--publish`. */
   postPrComment(prNumber: number, markdownBody: string): Promise<void>;
+  /** Crea un check run "Spectra QA" en el commit indicado. Solo se invoca con `--publish`. */
+  crearCheck(headSha: string, conclusion: ConclusionCheck, titulo: string, resumen: string): Promise<void>;
 }
 
 const MOCK_ARCHIVOS: ArchivoCambiado[] = [
@@ -78,6 +84,7 @@ export class MockGithubClient implements GithubClient {
       commits: MOCK_COMMITS,
       archivos: MOCK_ARCHIVOS,
       diffTexto: diffMock(),
+      headSha: null,
     };
   }
 
@@ -93,11 +100,16 @@ export class MockGithubClient implements GithubClient {
       commits: MOCK_COMMITS,
       archivos: MOCK_ARCHIVOS,
       diffTexto: diffMock(),
+      headSha: null,
     };
   }
 
   async postPrComment(prNumber: number, markdownBody: string): Promise<void> {
     console.log(`[mock] Publicación simulada en PR #${prNumber}: ${markdownBody.length} caracteres. No se envió nada a GitHub.`);
+  }
+
+  async crearCheck(headSha: string, conclusion: ConclusionCheck): Promise<void> {
+    console.log(`[mock] Check simulado en ${headSha}: ${conclusion}. No se envió nada a GitHub.`);
   }
 }
 
@@ -106,7 +118,7 @@ interface PrJson {
   title: string;
   body: string | null;
   state: string;
-  head: { ref: string };
+  head: { ref: string; sha: string };
   base: { ref: string };
 }
 
@@ -174,6 +186,7 @@ export class GithubRestClient implements GithubClient {
       commits: commits.map((c) => primeraLinea(c.commit.message)),
       archivos,
       diffTexto,
+      headSha: pr.head.sha,
     };
   }
 
@@ -193,6 +206,7 @@ export class GithubRestClient implements GithubClient {
       commits: cmp.commits.map((c) => primeraLinea(c.commit.message)),
       archivos,
       diffTexto: unirPatches(archivos),
+      headSha: null,
     };
   }
 
@@ -200,6 +214,19 @@ export class GithubRestClient implements GithubClient {
     await this.gh(`${this.prefijo}/issues/${prNumber}/comments`, "application/vnd.github+json", {
       method: "POST",
       body: JSON.stringify({ body: markdownBody }),
+    });
+  }
+
+  async crearCheck(headSha: string, conclusion: ConclusionCheck, titulo: string, resumen: string): Promise<void> {
+    await this.gh(`${this.prefijo}/check-runs`, "application/vnd.github+json", {
+      method: "POST",
+      body: JSON.stringify({
+        name: "Spectra QA",
+        head_sha: headSha,
+        status: "completed",
+        conclusion,
+        output: { title: titulo, summary: resumen.slice(0, 65000) },
+      }),
     });
   }
 

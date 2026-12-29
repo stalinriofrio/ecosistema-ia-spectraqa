@@ -23,6 +23,20 @@ export function llmConfigurada(env: NodeJS.ProcessEnv = process.env): boolean {
   return (env["LLM_API_KEY"] ?? "").trim() !== "";
 }
 
+/**
+ * Modo del LLM (híbrido):
+ * - `auto` (default): usa LLM si hay LLM_API_KEY y USE_MOCK_DATA no es `true`; si no, mock.
+ * - `mock`: nunca llama al LLM, aunque haya key.
+ * - `real`: exige LLM_API_KEY y llama al LLM aunque USE_MOCK_DATA sea `true`.
+ */
+export type ModoLLM = "auto" | "mock" | "real";
+
+export function modoLLM(env: NodeJS.ProcessEnv = process.env): ModoLLM {
+  const valor = (env["SPECTRA_LLM"] ?? "auto").trim().toLowerCase();
+  if (valor === "auto" || valor === "mock" || valor === "real") return valor;
+  throw new Error(`SPECTRA_LLM inválido: "${valor}". Valores: auto | mock | real`);
+}
+
 /** Aviso discreto a stderr, una sola vez por origen, para no ensuciar el reporte en stdout. */
 export function avisoMock(origen: string, motivo: string): void {
   const clave = `${origen}:${motivo}`;

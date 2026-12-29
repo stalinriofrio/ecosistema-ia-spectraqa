@@ -10,6 +10,10 @@ import { exitCodeFor } from "./utils/qualityGate.js";
 import { printReport, renderReport } from "./utils/formatter.js";
 import { actualizarMemoria } from "./utils/memoria.js";
 import { renderFlujoHtml } from "./utils/flujo.js";
+import { redactarSecretos } from "./utils/redactar.js";
+import { casosCsv, slugTitulo } from "./utils/exportCsv.js";
+import type { ConclusionCheck } from "./mcp/githubClient.js";
+import type { GateStatus } from "./utils/qualityGate.js";
 
 const USO = `Uso:
   npm run dev -- --mode <pre-dev|discovery|desk-check|post-dev> [--hu HU-452] [--branch <rama>] [--pr <número>] [--figma <url>] [--publish]
@@ -59,7 +63,7 @@ function parsearArgs(argv: string[]): Record<string, string> {
 async function guardarReporte(reporte: SpectraReport): Promise<string> {
   const etiqueta = etiquetaReporte(reporte);
   const ruta = path.resolve(process.cwd(), `reporte-${etiqueta}.md`);
-  await writeFile(ruta, renderReport(reporte), "utf8");
+  await writeFile(ruta, redactarSecretos(renderReport(reporte)), "utf8");
   return ruta;
 }
 
@@ -68,6 +72,13 @@ async function guardarFlujo(reporte: SpectraReport): Promise<string> {
   const ruta = path.resolve(process.cwd(), `flujo-${etiquetaReporte(reporte)}.html`);
   await writeFile(ruta, renderFlujoHtml(reporte), "utf8");
   return ruta;
+}
+
+/** PASS → success, WARN → neutral, FAIL → failure. */
+function conclusionCheck(estado: GateStatus): ConclusionCheck {
+  if (estado === "PASS") return "success";
+  if (estado === "WARN") return "neutral";
+  return "failure";
 }
 
 function etiquetaReporte(reporte: SpectraReport): string {
@@ -115,13 +126,24 @@ async function main(): Promise<void> {
 
   if (publish && reporte.modo === "pre-dev") {
     if (!reporte.hu) throw new Error("--publish requiere una HU");
-    await createJiraClient().postComment(reporte.hu.id, renderReport(reporte));
+    await createJiraClient().postComment(reporte.hu.id, redactarSecretos(renderReport(reporte)));
     console.log(`Reporte enviado como comentario a ${reporte.hu.id}.`);
   }
+  for (const tabla of casosCsv(reporte)) {
+    const rutaCsv = path.resolve(process.cwd(), `casos-${etiquetaReporte(reporte)}-${slugTitulo(tabla.titulo)}.csv`);
+    await writeFile(rutaCsv, redactarSecretos(tabla.csv), "utf8");
+    console.log(`Casos (CSV): ${rutaCsv}`);
+  }
+
   if (publish && reporte.modo === "post-dev") {
     if (reporte.diff?.pr == null) throw new Error("--publish requiere un PR");
-    await createGithubClient().postPrComment(reporte.diff.pr, renderReport(reporte));
+    const github = createGithubClient();
+    await github.postPrComment(reporte.diff.pr, redactarSecretos(renderReport(reporte)));
     console.log(`Reporte enviado como comentario al PR #${reporte.diff.pr}.`);
+    if (reporte.diff.headSha) {
+      await github.crearCheck(reporte.diff.headSha, conclusionCheck(reporte.gate.status), `Spectra QA: ${reporte.gate.status}`, redactarSecretos(renderReport(reporte)));
+      console.log(`Check "Spectra QA" publicado en ${reporte.diff.headSha.slice(0, 7)}.`);
+    }
   }
 
   console.log(`\nVeredicto Quality Gate: ${reporte.gate.status} (SPECTRA_MODE=${reporte.gate.mode})`);

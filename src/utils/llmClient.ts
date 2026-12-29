@@ -1,4 +1,5 @@
-import { avisoMock, llmConfigurada, usarMockDatos } from "./config.js";
+import { avisoMock, llmConfigurada, modoLLM, usarMockDatos } from "./config.js";
+import { redactarSecretos } from "./redactar.js";
 import { z } from "zod";
 
 export type LLMProvider = "openai" | "gemini" | "anthropic";
@@ -59,12 +60,18 @@ export async function intentarLLM<T>(
   userPrompt: string,
   schema: z.ZodType<T>,
 ): Promise<T | null> {
+  const modo = modoLLM();
+  if (modo === "mock") return null;
+  if (modo === "real") {
+    if (!llmConfigurada()) throw new Error("SPECTRA_LLM=real exige LLM_API_KEY");
+    return callLLM(systemPrompt, redactarSecretos(userPrompt), schema);
+  }
   if (usarMockDatos()) return null;
   if (!llmConfigurada()) {
     avisoMock(origen, "falta LLM_API_KEY");
     return null;
   }
-  return callLLM(systemPrompt, userPrompt, schema);
+  return callLLM(systemPrompt, redactarSecretos(userPrompt), schema);
 }
 
 function defaultModel(provider: LLMProvider): string {

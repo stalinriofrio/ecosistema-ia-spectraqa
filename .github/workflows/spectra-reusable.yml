@@ -20,6 +20,11 @@ on:
         type: string
         required: false
         default: warn-only
+      llm_modo:
+        description: auto (LLM si hay key, si no mock), mock (nunca LLM) o real (exige key)
+        type: string
+        required: false
+        default: auto
       spectra_ref:
         description: Rama o tag de este repo de Spectra a ejecutar
         type: string
@@ -42,6 +47,7 @@ on:
 permissions:
   contents: read
   pull-requests: write
+  checks: write
 
 jobs:
   spectra:
@@ -50,6 +56,7 @@ jobs:
     timeout-minutes: 20
     env:
       SPECTRA_MODE: ${{ inputs.modo_gate }}
+      SPECTRA_LLM: ${{ inputs.llm_modo }}
       USE_MOCK_DATA: "false"
       GITHUB_TOKEN: ${{ github.token }}
       # En un workflow reutilizable, github.repository es el repo que llama.
